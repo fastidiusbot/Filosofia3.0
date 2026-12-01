@@ -29,10 +29,10 @@ const pantallaMemoriaVisual = document.getElementById("pantalla-memoria-visual")
 const textoSecuencia = document.getElementById("secuencia-pantalla");
 const botonesColores = document.querySelectorAll(".color-btn");
 
-// Audios
-const sonidoGolpe = new Audio('imagenes/audio/golpe.mp3');
-const sonidoVoz = new Audio('imagenes/audio/Voz computador normal.mp3');
-const sonidoRisaMalevola = new Audio('imagenes/audio/Risa malevola.mp3');
+// Audios (Sin subcarpetas)
+const sonidoGolpe = new Audio('golpe.mp3');
+const sonidoVoz = new Audio('Voz computador normal.mp3');
+const sonidoRisaMalevola = new Audio('Risa malevola.mp3');
 
 const canalSync = new BroadcastChannel('filosofia_4_sync');
 let idDispositivo = 'disp_' + Math.random().toString(36).substring(2, 7);
@@ -140,7 +140,7 @@ function reiniciarTodoElSistema() {
     secuenciaJugador = [];
 
     pantalla.style.display = "none";
-    pantalla.src = "imagenes/Feliz.gif";
+    pantalla.src = "Feliz.gif";
     videoEncendido.pause();
     videoEncendido.style.display = "none";
     globoTexto.style.display = "none";
@@ -220,7 +220,7 @@ function procesarMensaje() {
         return;
     }
 
-    pantalla.src = "imagenes/hablando.gif";
+    pantalla.src = "hablando.gif";
 
     if (txt.includes("te ayudare") || txt.includes("ayudaré") || txt.includes("si") || txt.includes("bueno") || txt.includes("ok") || txt.includes("lo hare") || txt.includes("esta bien")) {
         mostrarDialogo("¡Esperando a que todos los dispositivos confirmen ayuda...", () => {
@@ -240,7 +240,7 @@ function procesarMensaje() {
         mostrarDialogo("Gracias a la profe Amayrany sin ella no pudiera existir... ¿espera, puedo existir?", () => {
             setTimeout(() => {
                 ocultarDialogo();
-                pantalla.src = "imagenes/Feliz.gif";
+                pantalla.src = "Feliz.gif";
                 iniciarCicloPresumido();
             }, 5000);
         });
@@ -258,7 +258,7 @@ function procesarMensaje() {
     mostrarDialogo(respuestaElegida, () => {
         setTimeout(() => {
             ocultarDialogo();
-            pantalla.src = "imagenes/Feliz.gif";
+            pantalla.src = "Feliz.gif";
             iniciarCicloPresumido();
         }, 4000);
     });
@@ -305,7 +305,7 @@ function iniciarSalaEspera() {
     videoEncendido.pause();
     videoEncendido.style.display = "none";
     pantalla.style.display = "block";
-    pantalla.src = "imagenes/Feliz.gif";
+    pantalla.src = "Feliz.gif";
 
     salaEsperaContainer.style.display = "flex";
     let segundosRestantes = 20;
@@ -347,12 +347,12 @@ function iniciarCicloPresumido() {
     temporizadorAmbiente = setTimeout(() => {
         if (encendida && !ocupadoHablando && !sistemaColapsado) {
             const frase = frasesPresumidas[Math.floor(Math.random() * frasesPresumidas.length)];
-            pantalla.src = "imagenes/hablando.gif";
+            pantalla.src = "hablando.gif";
             
             mostrarDialogo(frase, () => {
                 setTimeout(() => {
                     if (!sistemaColapsado) {
-                        pantalla.src = "imagenes/Feliz.gif";
+                        pantalla.src = "Feliz.gif";
                         ocultarDialogo();
                         iniciarCicloPresumido();
                     }
@@ -404,7 +404,7 @@ function dispararFaseFinalMusical() {
     actualizarTerminal(true);
     userInput.value = "";
 
-    pantalla.src = "imagenes/Forma final.gif?t=" + Date.now();
+    pantalla.src = "Forma final.gif?t=" + Date.now();
     sonidoRisaMalevola.currentTime = 0;
     sonidoRisaMalevola.play().catch(e => {});
 
@@ -493,11 +493,11 @@ botonesColores.forEach(boton => {
                 pantallaMemoriaVisual.style.display = "none";
                 terminalContainer.style.display = "flex"; 
                 
-                pantalla.src = "imagenes/perturbadora.gif";
+                pantalla.src = "perturbadora.gif";
                 mostrarDialogo("¿Realmente me controlaste o yo te controlé a ti?", () => {
                     
                     setTimeout(() => {
-                        pantalla.src = "imagenes/Feliz.gif";
+                        pantalla.src = "Feliz.gif";
                         faseAgradecimientoFinal = true; 
                         
                         mostrarDialogo("¡Muchas gracias a todos por interactuar! Voten por este proyecto como el mejor trabajo de arte filosófico... y espero que podamos ser grandes amigos. Presiona el botón APAGAR para reiniciar.", () => {});
