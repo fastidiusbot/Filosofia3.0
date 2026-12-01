@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FILOSOFÍA 4.0 - Panel de Control Global</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #050505;
+            color: #00ff00;
+            font-family: monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .panel {
+            width: 90vw;
+            max-width: 480px;
+            background: #111;
+            border: 2px solid #00ff00;
+            padding: 15px;
+            box-sizing: border-box;
+            border-radius: 6px;
+        }
+        h2 { font-size: 13px; text-align: center; margin-top: 0; color: #ffff00; }
+        .disp-card {
+            background: #001100;
+            border: 1px solid #00ff00;
+            padding: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+        }
+        .btn-global {
+            width: 100%;
+            margin-top: 10px;
+            background: #ff0000;
+            color: #fff;
+            border: 1px solid #ff5555;
+            padding: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        .btn-global:hover {
+            background: #ff5555;
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <h2>CENTRO DE CONTROL (Estudiantes + Prueba)</h2>
+        <p id="contador-activos" style="font-size: 10px; color: #ffff00; text-align: center;">Dispositivos en línea: 0</p>
+        
+        <div id="lista-dispositivos">
+            <!-- Se actualiza dinámicamente -->
+        </div>
+
+        <button class="btn-global" onclick="reiniciarTodoGrupo()">REINICIAR TODOS LOS DISPOSITIVOS</button>
+    </div>
+
+    <script>
+        const canalSync = new BroadcastChannel('filosofia_4_sync');
+        let dispositivosVivos = new Set();
+
+        canalSync.onmessage = (event) => {
+            if (event.data.tipo === 'REGISTRO') {
+                dispositivosVivos.add(event.data.id);
+                actualizarUI();
+            } else if (event.data.tipo === 'REINICIAR') {
+                // Sincroniza el panel de control si se reinicia desde alguna terminal
+                actualizarUI();
+            }
+        };
+
+        function actualizarUI() {
+            const contenedor = document.getElementById("lista-dispositivos");
+            document.getElementById("contador-activos").textContent = `Dispositivos en línea: ${dispositivosVivos.size}`;
+            contenedor.innerHTML = "";
+            
+            let i = 1;
+            dispositivosVivos.forEach(id => {
+                contenedor.innerHTML += `
+                    <div class="disp-card">
+                        <span><b>[Dispositivo #${i}]</b> ID: ${id}<br><small style="color: #aaa;">Estado: Sincronizado</small></span>
+                        <span style="color: #00ff00; font-weight: bold;">● ACTIVO</span>
+                    </div>
+                `;
+                i++;
+            });
+        }
+
+        function reiniciarTodoGrupo() {
+            if (confirm("¿Estás seguro de reiniciar todos los dispositivos conectados a la red?")) {
+                canalSync.postMessage({ tipo: 'REINICIAR' });
+                dispositivosVivos.clear();
+                actualizarUI();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FILOSOFÍA 4.0 - Experimento Sincronizado</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="contenedor-principal">
+        <div class="monitor">
+            <!-- Carcasa de la computadora -->
+            <img src="imagenes/carcasa.png" class="carcasa" alt="Carcasa">
+
+            <!-- Contenedor de la pantalla -->
+            <div class="rostro">
+                <!-- Video de encendido -->
+                <video class="pantalla-video" style="display: none;" playsinline>
+                    <source src="imagenes/pantalla_encendida.mp4" type="video/mp4">
+                    Tu navegador no soporta video.
+                </video>
+
+                <!-- GIF de expresiones -->
+                <img src="imagenes/Feliz.gif" class="expresion" alt="Expresion">
+
+                <!-- Globo de texto conversacional -->
+                <div class="globo-texto">
+                    <p id="texto-dialogo"></p>
+                </div>
+
+                <!-- ⏳ Sala de Espera Individual y Grupal -->
+                <div id="sala-espera-container" style="display: none;">
+                    <p id="sala-titulo">SISTEMA AISLADO</p>
+                    <p id="sala-contador">Iniciando en: 20s</p>
+                    <div id="barra-espera-bg"><div id="barra-espera-fill"></div></div>
+                </div>
+
+                <!-- 🌐 Pantalla de Sincronización Grupal -->
+                <div id="pantalla-espera-grupo" style="display: none;">
+                    <p style="color: #ffff00; font-size: 11px; font-weight: bold;">SINCRONIZACIÓN DE RED</p>
+                    <p id="texto-estado-grupo" style="font-size: 9px; margin-top: 10px;">Esperando a que todos los dispositivos alcancen esta fase...</p>
+                </div>
+
+                <!-- 🧠 Cuestionario Filosófico para Internet (Minijuego 1) -->
+                <div id="cuestionario-container" style="display: none;">
+                    <p id="pregunta-titulo">Pregunta Filosófica 1/4</p>
+                    <p id="pregunta-texto"></p>
+                    <div id="opciones-container">
+                        <button class="opcion-btn" data-opcion="0"></button>
+                        <button class="opcion-btn" data-opcion="1"></button>
+                    </div>
+                </div>
+
+                <!-- 🎨 Pantalla de Secuencia del Minijuego Musical -->
+                <div id="pantalla-memoria-visual" style="display: none;">
+                    <p id="instruccion-memoria">MEMORIA ACTIVADA</p>
+                    <div id="secuencia-pantalla">ESPERANDO SECUENCIA...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ⌨️ Terminal y Botón de Apagado/Reinicio -->
+        <div id="terminal-input-container">
+            <input type="text" id="userInput" placeholder="Habla con la computadora..." autocomplete="off">
+            <button id="sendBtn">ENVIAR</button>
+            <button id="btnReiniciarSistema" title="Reiniciar Sistema">🔄 APAGAR</button>
+        </div>
+
+        <!-- 🕹️ Panel de Botones de Colores (Minijuego inferior) -->
+        <div id="minijuego-botones-container" style="display: none;">
+            <div class="botones-colores">
+                <div class="color-btn" id="rojo" data-color="rojo"></div>
+                <div class="color-btn" id="azul" data-color="azul"></div>
+                <div class="color-btn" id="verde" data-color="verde"></div>
+                <div class="color-btn" id="amarillo" data-color="amarillo"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
