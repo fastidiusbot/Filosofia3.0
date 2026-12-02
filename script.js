@@ -77,6 +77,24 @@ client.on('message', (topic, message) => {
             pantallaEsperaGrupo.style.display = "none";
             dispararFaseFinalMusical();
         }
+    } else if (data.tipo === 'HABLAR_REMOTO') {
+        if (encendida) {
+            clearTimeout(temporizadorAmbiente);
+            pantalla.style.display = "block";
+            if (!sistemaColapsado) pantalla.src = "hablando.gif";
+            mostrarDialogo(data.texto, () => {
+                setTimeout(() => {
+                    ocultarDialogo();
+                    if (!sistemaColapsado) {
+                        pantalla.src = "Feliz.gif";
+                        iniciarCicloPresumido();
+                    }
+                }, 5000);
+            });
+        }
+    } else if (data.tipo === 'PRESIONAR_COLOR') {
+        const btnColor = document.getElementById(data.color);
+        if (btnColor) btnColor.click();
     } else if (data.tipo === 'REINICIAR') {
         reiniciarTodoElSistema();
     }
