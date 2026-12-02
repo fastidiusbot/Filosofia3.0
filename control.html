@@ -7,25 +7,59 @@
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <style>
         body {
-            margin: 0; background-color: #111; color: #00ff00; font-family: monospace;
-            display: flex; justify-content: center; align-items: center; height: 100vh;
+            margin: 0; background-color: #0d0d0d; color: #00ff00; font-family: monospace;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+            padding: 15px 0; box-sizing: border-box;
         }
         .mando {
-            width: 90vw; max-width: 340px; background: #1c1c1c; border: 3px solid #00ff00;
-            border-radius: 25px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+            width: 92vw; max-width: 360px; background: #181818; border: 3px solid #00ff00;
+            border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
             box-shadow: 0 0 25px rgba(0, 255, 0, 0.25);
         }
         h2 { text-align: center; font-size: 14px; color: #ffff00; margin: 0; }
-        #estado { text-align: center; font-size: 11px; color: #aaa; margin-bottom: 5px; }
+        #estado { text-align: center; font-size: 11px; color: #aaa; margin-bottom: 4px; }
+        
+        .seccion-titulo {
+            font-size: 10px; color: #00ffff; border-bottom: 1px solid #333;
+            padding-bottom: 3px; margin-top: 4px; text-transform: uppercase;
+        }
+
         button {
-            background: #002b00; color: #00ff00; border: 2px solid #00ff00; padding: 14px;
-            font-family: monospace; font-size: 13px; font-weight: bold; border-radius: 10px; cursor: pointer;
+            background: #002b00; color: #00ff00; border: 2px solid #00ff00; padding: 11px;
+            font-family: monospace; font-size: 12px; font-weight: bold; border-radius: 8px; cursor: pointer;
         }
         button:active { background: #00ff00; color: #000; }
+        
         .btn-azul { background: #001f33; color: #00ffff; border-color: #00ffff; }
         .btn-azul:active { background: #00ffff; color: #000; }
-        .btn-rojo { background: #330000; color: #ff5555; border-color: #ff0000; margin-top: 10px; }
+        
+        .btn-rojo { background: #330000; color: #ff5555; border-color: #ff0000; }
         .btn-rojo:active { background: #ff0000; color: #000; }
+
+        /* Chat en vivo */
+        .chat-box {
+            display: flex; gap: 6px; width: 100%;
+        }
+        #mensajeVozInput {
+            flex: 1; background: #000; border: 2px solid #00ff00; color: #00ff00;
+            padding: 9px; font-family: monospace; font-size: 11px; border-radius: 6px; outline: none;
+        }
+        #btnEnviarVoz {
+            padding: 9px 12px; background: #004400;
+        }
+
+        /* Botones de colores */
+        .grid-colores {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 45px;
+        }
+        .btn-color {
+            border: 2px solid #fff; border-radius: 8px; cursor: pointer; opacity: 0.85;
+        }
+        .btn-color:active { transform: scale(0.92); opacity: 1; }
+        .c-rojo { background: #ff0000; }
+        .c-azul { background: #0044ff; }
+        .c-verde { background: #00dd00; }
+        .c-amarillo { background: #ffdd00; }
     </style>
 </head>
 <body>
@@ -33,9 +67,26 @@
         <h2>🎛️ MANDO GLOBAL 4.0</h2>
         <div id="estado">Conectando a la red...</div>
         
+        <div class="seccion-titulo">Fases del Experimento</div>
         <button onclick="mandar('ENCENDER_REMOTO')">⚡ 1. ENCENDER TODOS</button>
         <button onclick="mandar('AVANZAR_FASE', 'cuestionario')">🧠 2. IR AL CUESTIONARIO</button>
         <button onclick="mandar('AVANZAR_FASE', 'final')">😈 3. REVELACIÓN Y JUEGO</button>
+
+        <div class="seccion-titulo">💬 Hacer hablar a la IA en vivo</div>
+        <div class="chat-box">
+            <input type="text" id="mensajeVozInput" placeholder="Escribe lo que dirá la IA..." autocomplete="off">
+            <button id="btnEnviarVoz" onclick="enviarMensajeVoz()">ENVIAR</button>
+        </div>
+
+        <div class="seccion-titulo">🎨 Botones de Colores (Minijuego)</div>
+        <div class="grid-colores">
+            <div class="btn-color c-rojo" onclick="mandarColor('rojo')"></div>
+            <div class="btn-color c-azul" onclick="mandarColor('azul')"></div>
+            <div class="btn-color c-verde" onclick="mandarColor('verde')"></div>
+            <div class="btn-color c-amarillo" onclick="mandarColor('amarillo')"></div>
+        </div>
+
+        <div class="seccion-titulo">Sistema</div>
         <button class="btn-azul" onclick="actualizarLista()">🔄 ACTUALIZAR CONTEO</button>
         <button class="btn-rojo" onclick="mandar('REINICIAR')">🛑 APAGAR / REINICIAR TODO</button>
     </div>
@@ -71,6 +122,22 @@
                 conectados.clear();
                 document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
             }
+        }
+
+        function enviarMensajeVoz() {
+            const input = document.getElementById('mensajeVozInput');
+            const texto = input.value.trim();
+            if (!texto) return;
+            client.publish(topicoSala, JSON.stringify({ tipo: 'HABLAR_REMOTO', texto: texto }));
+            input.value = "";
+        }
+
+        document.getElementById('mensajeVozInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') enviarMensajeVoz();
+        });
+
+        function mandarColor(color) {
+            client.publish(topicoSala, JSON.stringify({ tipo: 'PRESIONAR_COLOR', color: color }));
         }
     </script>
 </body>
