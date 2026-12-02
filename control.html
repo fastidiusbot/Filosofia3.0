@@ -28,38 +28,42 @@
             background: #002b00; color: #00ff00; border: 2px solid #00ff00; padding: 11px;
             font-family: monospace; font-size: 12px; font-weight: bold; border-radius: 8px; cursor: pointer;
         }
-        button:active { background: #00ff00; color: #000; }
+        button:active:not(:disabled) { background: #00ff00; color: #000; }
+        
+        /* Estilo para botones bloqueados */
+        button:disabled, .btn-color.bloqueado {
+            background: #111 !important; color: #444 !important; border-color: #333 !important;
+            cursor: not-allowed !important; opacity: 0.4 !important;
+        }
         
         .btn-azul { background: #001f33; color: #00ffff; border-color: #00ffff; }
-        .btn-azul:active { background: #00ffff; color: #000; }
-        
         .btn-rojo { background: #330000; color: #ff5555; border-color: #ff0000; }
-        .btn-rojo:active { background: #ff0000; color: #000; }
 
         /* Chat en vivo */
-        .chat-box {
-            display: flex; gap: 6px; width: 100%;
-        }
+        .chat-box { display: flex; gap: 6px; width: 100%; }
         #mensajeVozInput {
             flex: 1; background: #000; border: 2px solid #00ff00; color: #00ff00;
             padding: 9px; font-family: monospace; font-size: 11px; border-radius: 6px; outline: none;
         }
-        #btnEnviarVoz {
-            padding: 9px 12px; background: #004400;
-        }
+        #mensajeVozInput:disabled { border-color: #333; color: #444; background: #111; }
+        #btnEnviarVoz { padding: 9px 12px; background: #004400; }
 
-        /* Botones de colores */
+        /* Botones de colores / Opciones */
         .grid-colores {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 45px;
         }
         .btn-color {
             border: 2px solid #fff; border-radius: 8px; cursor: pointer; opacity: 0.85;
         }
-        .btn-color:active { transform: scale(0.92); opacity: 1; }
         .c-rojo { background: #ff0000; }
         .c-azul { background: #0044ff; }
         .c-verde { background: #00dd00; }
         .c-amarillo { background: #ffdd00; }
+
+        /* Botones de opción para el cuestionario */
+        .grid-opciones {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        }
     </style>
 </head>
 <body>
@@ -68,22 +72,27 @@
         <div id="estado">Conectando a la red...</div>
         
         <div class="seccion-titulo">Fases del Experimento</div>
-        <button onclick="mandar('ENCENDER_REMOTO')">⚡ 1. ENCENDER TODOS</button>
-        <button onclick="mandar('AVANZAR_FASE', 'cuestionario')">🧠 2. IR AL CUESTIONARIO</button>
-        <button onclick="mandar('AVANZAR_FASE', 'final')">😈 3. REVELACIÓN Y JUEGO</button>
+        <button id="btnEncenderRemoto" onclick="mandar('ENCENDER_REMOTO')">⚡ 1. ENCENDER TODOS</button>
+        <button id="btnCuestionario" class="btn-bloqueo" onclick="mandar('AVANZAR_FASE', 'cuestionario')" disabled>🧠 2. IR AL CUESTIONARIO</button>
+
+        <div class="seccion-titulo">📝 Opciones del Cuestionario</div>
+        <div class="grid-opciones">
+            <button id="btnOpt0" class="btn-bloqueo" onclick="mandarOpcion(0)" disabled>🔘 Opción A</button>
+            <button id="btnOpt1" class="btn-bloqueo" onclick="mandarOpcion(1)" disabled>🔘 Opción B</button>
+        </div>
 
         <div class="seccion-titulo">💬 Hacer hablar a la IA en vivo</div>
         <div class="chat-box">
-            <input type="text" id="mensajeVozInput" placeholder="Escribe lo que dirá la IA..." autocomplete="off">
-            <button id="btnEnviarVoz" onclick="enviarMensajeVoz()">ENVIAR</button>
+            <input type="text" id="mensajeVozInput" placeholder="Enciende el sistema primero..." autocomplete="off" disabled>
+            <button id="btnEnviarVoz" class="btn-bloqueo" onclick="enviarMensajeVoz()" disabled>ENVIAR</button>
         </div>
 
-        <div class="seccion-titulo">🎨 Botones de Colores (Minijuego)</div>
+        <div class="seccion-titulo">🎨 Botones de Colores (Minijuego Final)</div>
         <div class="grid-colores">
-            <div class="btn-color c-rojo" onclick="mandarColor('rojo')"></div>
-            <div class="btn-color c-azul" onclick="mandarColor('azul')"></div>
-            <div class="btn-color c-verde" onclick="mandarColor('verde')"></div>
-            <div class="btn-color c-amarillo" onclick="mandarColor('amarillo')"></div>
+            <div id="c-rojo" class="btn-color c-rojo bloqueado" onclick="mandarColor('rojo')"></div>
+            <div id="c-azul" class="btn-color c-azul bloqueado" onclick="mandarColor('azul')"></div>
+            <div id="c-verde" class="btn-color c-verde bloqueado" onclick="mandarColor('verde')"></div>
+            <div id="c-amarillo" class="btn-color c-amarillo bloqueado" onclick="mandarColor('amarillo')"></div>
         </div>
 
         <div class="seccion-titulo">Sistema</div>
@@ -95,6 +104,7 @@
         const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
         const topicoSala = 'filosofia4_presentacion_amayrany_2026';
         let conectados = new Set();
+        let sistemaEncendidoRemoto = false;
 
         client.on('connect', () => {
             document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
@@ -107,8 +117,32 @@
             if (data.tipo === 'REGISTRO') {
                 conectados.add(data.id);
                 document.getElementById('estado').textContent = `🟢 Conectado | Celulares: ${conectados.size}`;
+            } else if (data.tipo === 'ACTIVAR_MANDO_TOTAL') {
+                desbloquearMando();
+            } else if (data.tipo === 'REINICIAR') {
+                bloquearMando();
             }
         });
+
+        function desbloquearMando() {
+            sistemaEncendidoRemoto = true;
+            document.querySelectorAll('.btn-bloqueo').forEach(b => b.removeAttribute('disabled'));
+            document.querySelectorAll('.btn-color').forEach(c => c.classList.remove('bloqueado'));
+            const inputVoz = document.getElementById('mensajeVozInput');
+            inputVoz.removeAttribute('disabled');
+            inputVoz.placeholder = "Escribe lo que dirá la IA...";
+        }
+
+        function bloquearMando() {
+            sistemaEncendidoRemoto = false;
+            document.querySelectorAll('.btn-bloqueo').forEach(b => b.setAttribute('disabled', 'true'));
+            document.querySelectorAll('.btn-color').forEach(c => c.classList.add('bloqueado'));
+            const inputVoz = document.getElementById('mensajeVozInput');
+            inputVoz.setAttribute('disabled', 'true');
+            inputVoz.placeholder = "Enciende el sistema primero...";
+            conectados.clear();
+            document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
+        }
 
         function actualizarLista() {
             conectados.clear();
@@ -117,14 +151,22 @@
         }
 
         function mandar(tipo, fase = '') {
+            if (tipo === 'ENCENDER_REMOTO') {
+                desbloquearMando(); // Se desbloquea al instante al presionar encender
+            }
             client.publish(topicoSala, JSON.stringify({ tipo, fase }));
             if (tipo === 'REINICIAR') {
-                conectados.clear();
-                document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
+                bloquearMando();
             }
         }
 
+        function mandarOpcion(indexOpcion) {
+            if (!sistemaEncendidoRemoto) return;
+            client.publish(topicoSala, JSON.stringify({ tipo: 'SELECCIONAR_OPCION', opcion: indexOpcion }));
+        }
+
         function enviarMensajeVoz() {
+            if (!sistemaEncendidoRemoto) return;
             const input = document.getElementById('mensajeVozInput');
             const texto = input.value.trim();
             if (!texto) return;
@@ -137,6 +179,7 @@
         });
 
         function mandarColor(color) {
+            if (!sistemaEncendidoRemoto) return;
             client.publish(topicoSala, JSON.stringify({ tipo: 'PRESIONAR_COLOR', color: color }));
         }
     </script>
