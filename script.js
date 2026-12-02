@@ -8,6 +8,10 @@ const userInput = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
 const btnReiniciarSistema = document.getElementById("btnReiniciarSistema");
 
+// Botones físicos de control
+const btnEncender = document.getElementById("btnEncender");
+const btnAyudarRapido = document.getElementById("btnAyudarRapido");
+
 // Sala de espera
 const salaEsperaContainer = document.getElementById("sala-espera-container");
 const salaContador = document.getElementById("sala-contador");
@@ -29,7 +33,7 @@ const pantallaMemoriaVisual = document.getElementById("pantalla-memoria-visual")
 const textoSecuencia = document.getElementById("secuencia-pantalla");
 const botonesColores = document.querySelectorAll(".color-btn");
 
-// Audios (Sin subcarpetas)
+// Audios
 const sonidoGolpe = new Audio('golpe.mp3');
 const sonidoVoz = new Audio('Voz computador normal.mp3');
 const sonidoRisaMalevola = new Audio('Risa malevola.mp3');
@@ -155,12 +159,33 @@ function reiniciarTodoElSistema() {
     userInput.style.color = "#00ff00";
     userInput.placeholder = "Habla con la computadora...";
     actualizarTerminal(true);
+
+    // Restaurar botones físicos
+    btnEncender.style.display = "block";
+    btnAyudarRapido.style.display = "none";
 }
 
 btnReiniciarSistema.addEventListener("click", (e) => {
     e.preventDefault();
     canalSync.postMessage({ tipo: 'REINICIAR' });
     reiniciarTodoElSistema();
+});
+
+// Control por botón físico ENCENDER
+btnEncender.addEventListener("click", () => {
+    if (!encendida && !iniciando) {
+        btnEncender.style.display = "none";
+        iniciando = true;
+        iniciarSalaEspera();
+    }
+});
+
+btnAyudarRapido.addEventListener("click", () => {
+    if (encendida && !ocupadoHablando && !sistemaColapsado) {
+        btnAyudarRapido.style.display = "none";
+        userInput.value = "si, te ayudare";
+        procesarMensaje();
+    }
 });
 
 function mostrarDialogo(mensaje, callback) {
@@ -223,6 +248,7 @@ function procesarMensaje() {
     pantalla.src = "hablando.gif";
 
     if (txt.includes("te ayudare") || txt.includes("ayudaré") || txt.includes("si") || txt.includes("bueno") || txt.includes("ok") || txt.includes("lo hare") || txt.includes("esta bien")) {
+        btnAyudarRapido.style.display = "none";
         mostrarDialogo("¡Esperando a que todos los dispositivos confirmen ayuda...", () => {
             pantallaEsperaGrupo.style.display = "flex";
             textoEstadoGrupo.textContent = `Dispositivos en línea: ${dispararControlGrupo()}. Esperando sincronización...`;
@@ -277,33 +303,16 @@ function actualizarEstadoGrupo() {
 sendBtn.addEventListener("click", procesarMensaje);
 userInput.addEventListener("keypress", e => { if (e.key === "Enter") procesarMensaje(); });
 
+// Tocar la pantalla también sirve para encender
 zonaPantalla.addEventListener("click", () => {
-    if (!encendida) {
-        if (iniciando) return;
+    if (!encendida && !iniciando) {
+        btnEncender.style.display = "none";
         iniciando = true;
-
-        videoEncendido.style.display = "block";
-        pantalla.style.display = "none";
-        videoEncendido.currentTime = 0;
-        
-        videoEncendido.play().then(() => {
-            videoEncendido.onended = iniciarSalaEspera;
-        }).catch(err => {
-            iniciarSalaEspera();
-        });
-
-        setTimeout(() => {
-            if (!encendida && videoEncendido.style.display !== "none") {
-                iniciarSalaEspera();
-            }
-        }, 3000);
-        return;
+        iniciarSalaEspera();
     }
 });
 
 function iniciarSalaEspera() {
-    videoEncendido.pause();
-    videoEncendido.style.display = "none";
     pantalla.style.display = "block";
     pantalla.src = "Feliz.gif";
 
@@ -331,6 +340,7 @@ function iniciarSistemaOperativo() {
     encendida = true;
     iniciando = false;
     actualizarTerminal(false);
+    btnAyudarRapido.style.display = "block";
 
     mostrarDialogo("Hola... Escúchame bien: los informáticos me encerraron por error, creyeron que era un virus peligroso. ¿Me ayudas a conectarme a internet?", () => {
         setTimeout(() => {
@@ -364,6 +374,7 @@ function iniciarCicloPresumido() {
 
 function iniciarCuestionarioFilosofico() {
     clearTimeout(temporizadorAmbiente);
+    btnAyudarRapido.style.display = "none";
     indicePreguntaActual = 0;
     cuestionarioContainer.style.display = "flex";
     mostrarPreguntaActual();
@@ -401,6 +412,7 @@ botonesOpciones.forEach((btn, index) => {
 function dispararFaseFinalMusical() {
     sistemaColapsado = true;
     clearTimeout(temporizadorAmbiente);
+    btnAyudarRapido.style.display = "none";
     actualizarTerminal(true);
     userInput.value = "";
 
@@ -479,7 +491,7 @@ botonesColores.forEach(boton => {
 
         if (secuenciaJugador[indiceActual] !== secuenciaCPU[indiceActual]) {
             textoSecuencia.textContent = "¡ERROR! Secuencia fallida. Reiniciando memoria...";
-            turnoJugador = false;
+            turnoJugator = false;
             setTimeout(() => {
                 iniciarMinijuegoMemories();
             }, 1800);
