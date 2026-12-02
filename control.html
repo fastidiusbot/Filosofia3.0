@@ -3,84 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FILOSOFÍA 4.0 - Control Remoto</title>
+    <title>Control Remoto - FILOSOFÍA 4.0</title>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <style>
         body {
-            margin: 0;
-            background-color: #111;
-            color: #00ff00;
-            font-family: monospace;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
+            margin: 0; background-color: #111; color: #00ff00; font-family: monospace;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
         }
-        .control-remoto {
-            width: 90vw;
-            max-width: 320px;
-            background: #222;
-            border: 3px solid #00ff00;
-            border-radius: 20px;
-            padding: 20px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        .mando {
+            width: 90vw; max-width: 340px; background: #1c1c1c; border: 3px solid #00ff00;
+            border-radius: 25px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.25);
         }
-        h2 {
-            font-size: 14px;
-            text-align: center;
-            margin: 0 0 10px 0;
-            color: #ffff00;
+        h2 { text-align: center; font-size: 14px; color: #ffff00; margin: 0; }
+        #estado { text-align: center; font-size: 11px; color: #aaa; margin-bottom: 5px; }
+        button {
+            background: #002b00; color: #00ff00; border: 2px solid #00ff00; padding: 14px;
+            font-family: monospace; font-size: 13px; font-weight: bold; border-radius: 10px; cursor: pointer;
         }
-        .btn-mando {
-            background: #003300;
-            color: #00ff00;
-            border: 2px solid #00ff00;
-            padding: 15px;
-            font-size: 14px;
-            font-family: monospace;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-        }
-        .btn-mando:active {
-            background: #00ff00;
-            color: #000;
-        }
-        .btn-apagar {
-            background: #330000;
-            color: #ff5555;
-            border: 2px solid #ff0000;
-        }
-        .btn-apagar:active {
-            background: #ff0000;
-            color: #000;
-        }
+        button:active { background: #00ff00; color: #000; }
+        .btn-azul { background: #001f33; color: #00ffff; border-color: #00ffff; }
+        .btn-azul:active { background: #00ffff; color: #000; }
+        .btn-rojo { background: #330000; color: #ff5555; border-color: #ff0000; margin-top: 10px; }
+        .btn-rojo:active { background: #ff0000; color: #000; }
     </style>
 </head>
 <body>
-    <div class="control-remoto">
-        <h2>CONTROL FILOSÓFICO 4.0</h2>
-        <button class="btn-mando" onclick="enviarAccion('ENCENDER')">⚡ ENCENDER SISTEMA</button>
-        <button class="btn-mando" onclick="enviarAccion('AYUDAR')">🤝 RESPONDER "SÍ"</button>
-        <button class="btn-mando btn-apagar" onclick="enviarAccion('REINICIAR')">🔄 APAGAR / REINICIAR</button>
+    <div class="mando">
+        <h2>🎛️ MANDO GLOBAL 4.0</h2>
+        <div id="estado">Conectando a la red...</div>
+        
+        <button onclick="mandar('ENCENDER_REMOTO')">⚡ 1. ENCENDER TODOS</button>
+        <button onclick="mandar('AVANZAR_FASE', 'cuestionario')">🧠 2. IR AL CUESTIONARIO</button>
+        <button onclick="mandar('AVANZAR_FASE', 'final')">😈 3. REVELACIÓN Y JUEGO</button>
+        <button class="btn-azul" onclick="actualizarLista()">🔄 ACTUALIZAR CONTEO</button>
+        <button class="btn-rojo" onclick="mandar('REINICIAR')">🛑 APAGAR / REINICIAR TODO</button>
     </div>
 
     <script>
-        const canalSync = new BroadcastChannel('filosofia_4_sync');
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+        const topicoSala = 'filosofia4_presentacion_amayrany_2026';
+        let conectados = new Set();
 
-        function enviarAccion(accion) {
-            if (accion === 'ENCENDER') {
-                canalSync.postMessage({ tipo: 'REINICIAR' }); // O un comando personalizado
-                alert("Señal de encendido enviada localmente.");
-            } else if (accion === 'AYUDAR') {
-                canalSync.postMessage({ tipo: 'AVANZAR_FASE', fase: 'cuestionario' });
-            } else if (accion === 'REINICIAR') {
-                canalSync.postMessage({ tipo: 'REINICIAR' });
+        client.on('connect', () => {
+            document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
+            client.subscribe(topicoSala);
+            actualizarLista();
+        });
+
+        client.on('message', (topic, message) => {
+            const data = JSON.parse(message.toString());
+            if (data.tipo === 'REGISTRO') {
+                conectados.add(data.id);
+                document.getElementById('estado').textContent = `🟢 Conectado | Celulares: ${conectados.size}`;
+            }
+        });
+
+        function actualizarLista() {
+            conectados.clear();
+            document.getElementById('estado').textContent = "🟢 Conectado | Buscando...";
+            client.publish(topicoSala, JSON.stringify({ tipo: 'PING_SOLICITUD' }));
+        }
+
+        function mandar(tipo, fase = '') {
+            client.publish(topicoSala, JSON.stringify({ tipo, fase }));
+            if (tipo === 'REINICIAR') {
+                conectados.clear();
+                document.getElementById('estado').textContent = "🟢 Conectado | Celulares: 0";
             }
         }
     </script>
