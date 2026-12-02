@@ -38,15 +38,37 @@ const sonidoGolpe = new Audio('golpe.mp3');
 const sonidoVoz = new Audio('Voz computador normal.mp3');
 const sonidoRisaMalevola = new Audio('Risa malevola.mp3');
 
-const canalSync = new BroadcastChannel('filosofia_4_sync');
+// 🌐 Conexión Global en Tiempo Real (Funciona entre todos los celulares)
+const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+const topicoSala = 'filosofia4_presentacion_amayrany_2026';
+
 let idDispositivo = 'disp_' + Math.random().toString(36).substring(2, 7);
 let dispositivosConectados = new Set([idDispositivo]);
 
-canalSync.onmessage = (event) => {
-    const data = event.data;
+client.on('connect', () => {
+    client.subscribe(topicoSala);
+    enviarRed({ tipo: 'REGISTRO', id: idDispositivo });
+});
+
+function enviarRed(datos) {
+    if (client && client.connected) {
+        client.publish(topicoSala, JSON.stringify(datos));
+    }
+}
+
+client.on('message', (topic, message) => {
+    const data = JSON.parse(message.toString());
     if (data.tipo === 'REGISTRO') {
         dispositivosConectados.add(data.id);
         actualizarEstadoGrupo();
+    } else if (data.tipo === 'PING_SOLICITUD') {
+        enviarRed({ tipo: 'REGISTRO', id: idDispositivo });
+    } else if (data.tipo === 'ENCENDER_REMOTO') {
+        if (!encendida && !iniciando) {
+            btnEncender.style.display = "none";
+            iniciando = true;
+            iniciarSalaEspera();
+        }
     } else if (data.tipo === 'AVANZAR_FASE') {
         if (data.fase === 'cuestionario') {
             pantallaEsperaGrupo.style.display = "none";
@@ -58,9 +80,7 @@ canalSync.onmessage = (event) => {
     } else if (data.tipo === 'REINICIAR') {
         reiniciarTodoElSistema();
     }
-};
-
-canalSync.postMessage({ tipo: 'REGISTRO', id: idDispositivo });
+});
 
 const frasesPresumidas = [
     "Nuestros queridos profesores, especialmente la profe Amayrany, sabrán apreciar que soy el pináculo de la perfección filosófica.",
@@ -163,11 +183,13 @@ function reiniciarTodoElSistema() {
     // Restaurar botones físicos
     btnEncender.style.display = "block";
     btnAyudarRapido.style.display = "none";
+    
+    // Volver a reportarse activo en la red
+    enviarRed({ tipo: 'REGISTRO', id: idDispositivo });
 }
 
 btnReiniciarSistema.addEventListener("click", (e) => {
     e.preventDefault();
-    canalSync.postMessage({ tipo: 'REINICIAR' });
     reiniciarTodoElSistema();
 });
 
@@ -231,7 +253,7 @@ function procesarMensaje() {
     if (txt === "") return;
     
     if (txt === "/reinicio") {
-        canalSync.postMessage({ tipo: 'REINICIAR' });
+        enviarRed({ tipo: 'REINICIAR' });
         reiniciarTodoElSistema();
         return;
     }
@@ -249,15 +271,14 @@ function procesarMensaje() {
 
     if (txt.includes("te ayudare") || txt.includes("ayudaré") || txt.includes("si") || txt.includes("bueno") || txt.includes("ok") || txt.includes("lo hare") || txt.includes("esta bien")) {
         btnAyudarRapido.style.display = "none";
-        mostrarDialogo("¡Esperando a que todos los dispositivos confirmen ayuda...", () => {
+        mostrarDialogo("¡Conectando con la red principal...", () => {
             pantallaEsperaGrupo.style.display = "flex";
-            textoEstadoGrupo.textContent = `Dispositivos en línea: ${dispararControlGrupo()}. Esperando sincronización...`;
+            textoEstadoGrupo.textContent = `Dispositivos en línea: ${dispararControlGrupo()}. Iniciando acceso...`;
             
             setTimeout(() => {
                 pantallaEsperaGrupo.style.display = "none";
-                canalSync.postMessage({ tipo: 'AVANZAR_FASE', fase: 'cuestionario' });
                 iniciarCuestionarioFilosofico();
-            }, 3000);
+            }, 2500);
         });
         return;
     }
@@ -296,14 +317,13 @@ function dispararControlGrupo() {
 
 function actualizarEstadoGrupo() {
     if (pantallaEsperaGrupo.style.display === "flex") {
-        textoEstadoGrupo.textContent = `Dispositivos sincronizados: ${dispararControlGrupo()}/7 (Esperando al resto)`;
+        textoEstadoGrupo.textContent = `Dispositivos sincronizados: ${dispararControlGrupo()}`;
     }
 }
 
 sendBtn.addEventListener("click", procesarMensaje);
 userInput.addEventListener("keypress", e => { if (e.key === "Enter") procesarMensaje(); });
 
-// Tocar la pantalla también sirve para encender
 zonaPantalla.addEventListener("click", () => {
     if (!encendida && !iniciando) {
         btnEncender.style.display = "none";
@@ -375,6 +395,9 @@ function iniciarCicloPresumido() {
 function iniciarCuestionarioFilosofico() {
     clearTimeout(temporizadorAmbiente);
     btnAyudarRapido.style.display = "none";
+    salaEsperaContainer.style.display = "none";
+    pantalla.style.display = "block";
+    encendida = true;
     indicePreguntaActual = 0;
     cuestionarioContainer.style.display = "flex";
     mostrarPreguntaActual();
@@ -389,7 +412,6 @@ function mostrarPreguntaActual() {
         botonesOpciones[1].textContent = p.opciones[1];
     } else {
         cuestionarioContainer.style.display = "none";
-        canalSync.postMessage({ tipo: 'AVANZAR_FASE', fase: 'final' });
         dispararFaseFinalMusical();
     }
 }
@@ -411,11 +433,17 @@ botonesOpciones.forEach((btn, index) => {
 
 function dispararFaseFinalMusical() {
     sistemaColapsado = true;
+    encendida = true;
     clearTimeout(temporizadorAmbiente);
+    clearInterval(intervaloEspera);
+    salaEsperaContainer.style.display = "none";
+    cuestionarioContainer.style.display = "none";
+    btnEncender.style.display = "none";
     btnAyudarRapido.style.display = "none";
     actualizarTerminal(true);
     userInput.value = "";
 
+    pantalla.style.display = "block";
     pantalla.src = "Forma final.gif?t=" + Date.now();
     sonidoRisaMalevola.currentTime = 0;
     sonidoRisaMalevola.play().catch(e => {});
@@ -491,7 +519,7 @@ botonesColores.forEach(boton => {
 
         if (secuenciaJugador[indiceActual] !== secuenciaCPU[indiceActual]) {
             textoSecuencia.textContent = "¡ERROR! Secuencia fallida. Reiniciando memoria...";
-            turnoJugator = false;
+            turnoJugador = false;
             setTimeout(() => {
                 iniciarMinijuegoMemories();
             }, 1800);
@@ -507,17 +535,13 @@ botonesColores.forEach(boton => {
                 
                 pantalla.src = "perturbadora.gif";
                 mostrarDialogo("¿Realmente me controlaste o yo te controlé a ti?", () => {
-                    
                     setTimeout(() => {
                         pantalla.src = "Feliz.gif";
                         faseAgradecimientoFinal = true; 
                         
                         mostrarDialogo("¡Muchas gracias a todos por interactuar! Voten por este proyecto como el mejor trabajo de arte filosófico... y espero que podamos ser grandes amigos. Presiona el botón APAGAR para reiniciar.", () => {});
-
                     }, 7000);
-
                 });
-
             } else {
                 textoSecuencia.textContent = "¡Correcto! Siguiente nivel...";
                 setTimeout(() => {
