@@ -68,6 +68,7 @@ client.on('message', (topic, message) => {
             btnEncender.style.display = "none";
             iniciando = true;
             iniciarSalaEspera();
+            enviarRed({ tipo: 'ACTIVAR_MANDO_TOTAL' });
         }
     } else if (data.tipo === 'AVANZAR_FASE') {
         if (data.fase === 'cuestionario') {
@@ -76,6 +77,11 @@ client.on('message', (topic, message) => {
         } else if (data.fase === 'final') {
             pantallaEsperaGrupo.style.display = "none";
             dispararFaseFinalMusical();
+        }
+    } else if (data.tipo === 'SELECCIONAR_OPCION') {
+        if (cuestionarioContainer.style.display === "flex") {
+            const btnMeta = botonesOpciones[data.opcion];
+            if (btnMeta) btnMeta.click();
         }
     } else if (data.tipo === 'HABLAR_REMOTO') {
         if (encendida) {
@@ -198,11 +204,9 @@ function reiniciarTodoElSistema() {
     userInput.placeholder = "Habla con la computadora...";
     actualizarTerminal(true);
 
-    // Restaurar botones físicos
     btnEncender.style.display = "block";
     btnAyudarRapido.style.display = "none";
     
-    // Volver a reportarse activo en la red
     enviarRed({ tipo: 'REGISTRO', id: idDispositivo });
 }
 
@@ -211,7 +215,6 @@ btnReiniciarSistema.addEventListener("click", (e) => {
     reiniciarTodoElSistema();
 });
 
-// Control por botón físico ENCENDER
 btnEncender.addEventListener("click", () => {
     if (!encendida && !iniciando) {
         btnEncender.style.display = "none";
